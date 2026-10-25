@@ -29,6 +29,7 @@ import { ANTIGRAVITY_PROVIDER } from "./antigravity/constants.ts";
 import { rejectAntigravityStream } from "./antigravity/provider.ts";
 import { nativeSubscriptionId, nativeSubscriptionModel } from "./subscription-bridge.ts";
 import { nativeSubscriptionStream } from "./subscription-stream.ts";
+import { nineRouterModel, nineRouterProvider } from "./nine-router.ts";
 
 /** App identity is immutable and shared by Models and every native Agent.
  * Agent's default Pi attribution otherwise overrides the Models identity. */
@@ -131,6 +132,7 @@ export function piModels() {
 				: provider));
 		}
 		collection.setProvider(createClaudeCodeProvider(streamClaudeCode));
+		collection.setProvider(nineRouterProvider());
 	}
 	providerSource?.sync(collection);
 	return collection;
@@ -237,8 +239,15 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 	} satisfies ChatGPTDispatchLifecycle : lifecycle;
 	const models: Models = piModels();
 	const nativeId = nativeSubscriptionId(spec.provider);
-	const registeredModel = spec.provider === ANTIGRAVITY_PROVIDER ? antigravityModel(spec.id)
-		: spec.provider === "chatgpt" ? chatGPTModel(spec.id) : nativeId ? nativeSubscriptionModel(spec.provider, spec.id) : models.getModel(spec.provider, spec.id);
+	const registeredModel = spec.provider === ANTIGRAVITY_PROVIDER
+		? antigravityModel(spec.id)
+		: spec.provider === "chatgpt"
+			? chatGPTModel(spec.id)
+			: spec.provider === "9router"
+				? (models.getModel("9router", spec.id) ?? nineRouterModel(spec.id))
+				: nativeId
+					? nativeSubscriptionModel(spec.provider, spec.id)
+					: models.getModel(spec.provider, spec.id);
 	const custom = providerSource?.isCustom(spec.provider) ?? false;
 	// Custom endpoint owners authorize image attempts independently of sparse
 	// discovery metadata. Never promote the registered/catalog capabilities.
