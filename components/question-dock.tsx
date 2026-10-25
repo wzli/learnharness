@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ViewReaderRef, NativeQuestionViewState } from "./session-view-readers";
-import { ArrowDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
+import { ArrowDownIcon, ChevronDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { finishDictation, isDictationActive, joinDictation, useDictationTarget } from "@/components/dictation";
 import { useEnterSubmits } from "@/components/enter-submits";
@@ -184,6 +184,7 @@ export interface QuestionDockProps {
 	 */
 	reveal?: boolean;
 	onExpand: () => void;
+	onCollapse?: () => void;
 	onSubmit: (output: QuestionAnswerData) => void;
 	onPrepareSubmission?: PrepareBuiltinSubmission;
 	imageDraft?: ClipboardImageDraft;
@@ -228,6 +229,7 @@ export function QuestionDock({
 	expanded,
 	reveal = false,
 	onExpand,
+	onCollapse,
 	onSubmit,
 	onPrepareSubmission,
 	imageDraft,
@@ -292,6 +294,7 @@ export function QuestionDock({
 					input={parsed}
 					phase={phase}
 					active={expanded}
+					onCollapse={onCollapse}
 					onSubmit={onSubmit}
 					onPrepareSubmission={onPrepareSubmission}
 					imageDraft={imageDraft}
@@ -388,6 +391,7 @@ function QuestionDockForm({
 	input,
 	phase = "probe",
 	active,
+	onCollapse,
 	onSubmit,
 	onPrepareSubmission,
 	imageDraft,
@@ -885,7 +889,7 @@ function QuestionDockForm({
 	// shared by both arrangements; the refs feed the layout probe.
 	const questionPart = (
 		<div ref={questionPartRef} data-question-part="">
-			<div className={QC_LABEL}>
+			<div className={cn(QC_LABEL, "hidden sm:block")}>
 				{questionCardLabel(toolName, kind, qd.questionType)}
 				{qd.mode === "multi-select" && " · select all that apply"}
 			</div>
@@ -985,6 +989,7 @@ function QuestionDockForm({
 									e.currentTarget.blur();
 									setKbdIdx(optionCount);
 								}
+								}
 									// Enter submits directly (owner, keyboard round 2026-10-06):
 									// the custom answer is a single-line input — no newline
 									// to protect, and typing has already selected the row, so
@@ -1008,7 +1013,35 @@ function QuestionDockForm({
 	);
 
 	return (
-		<div ref={rootRef} data-testid="question-dock" data-question-layout={columns ? "columns" : "stacked"} className="relative">
+		<div ref={rootRef} data-testid="question-dock" data-question-layout={columns ? "columns" : "stacked"} className="relative flex flex-col">
+			{/* Mobile / touch header bar: lets learner collapse dock to review chat context */}
+			<div className="flex items-center justify-between border-b border-border/40 px-3.5 py-1.5 sm:hidden">
+				<span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+					{toolName === "probe"
+						? "Probe"
+						: toolName === "recall"
+							? "Recall"
+							: kind === "quiz"
+								? qd.questionType === "predict"
+									? "Prediction"
+									: "Check"
+								: kind === "explain"
+									? "Explain"
+									: "Question"}
+					{qd.mode === "multi-select" && " · multi-select"}
+				</span>
+				{onCollapse && (
+					<button
+						type="button"
+						onClick={onCollapse}
+						className="flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground active:scale-95"
+					>
+						<span>Review chat</span>
+						<ChevronDownIcon className="size-3.5" />
+					</button>
+				)}
+			</div>
+
 			{/* ONE subtree for both arrangements (identity is what keeps focus,
 			    the Other caret, scroll positions and an active drag across a
 			    layout switch): only classes and attributes change.
@@ -1027,7 +1060,7 @@ function QuestionDockForm({
 				data-dock-scroll-area={columns ? undefined : ""}
 				data-session-find-root=""
 				data-testid={columns ? "question-columns" : undefined}
-				className={columns ? "grid" : cn("max-h-[var(--dock-max-h,55dvh)] overflow-y-auto", STACKED_AREA_PAD)}
+				className={columns ? "grid" : cn("max-h-[min(var(--dock-max-h,55dvh),42dvh)] sm:max-h-[var(--dock-max-h,55dvh)] overflow-y-auto", STACKED_AREA_PAD)}
 				style={columns ? { gridTemplateColumns: `minmax(0, 1fr) ${columns.answer}px` } : undefined}
 			>
 				<div
@@ -1137,13 +1170,13 @@ function QuestionDockForm({
 						/>
 					)}
 					<div className="flex items-center justify-between gap-2 p-1">
-						<span aria-hidden className="pl-1.5 text-xs text-muted-foreground">
+						<span aria-hidden className="hidden sm:inline pl-1.5 text-xs text-muted-foreground">
 								{compactionRunning ? "compacting session…" : "↵ submits · ⇧↵ newline"}
 						</span>
 						<Button
 							type="submit"
 							disabled={!canSubmit || compactionRunning || preparing}
-							className="ml-auto h-9 rounded-[6px] px-3.5 text-sm font-medium"
+							className="w-full sm:w-auto sm:ml-auto h-10 sm:h-9 rounded-[8px] sm:rounded-[6px] px-4 text-sm font-medium touch-manipulation cursor-pointer"
 						>
 							Submit answer
 						</Button>
