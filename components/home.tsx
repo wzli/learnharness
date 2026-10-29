@@ -308,7 +308,7 @@ export function Home({
 			    without raising the trigger above native graph overlays. */}
 			{rendering && (
 				<div className={TOP_ROW}>
-					<SidebarToggleSpacer />
+					<SidebarToggleSpacer floating />
 					<div ref={setFolderFilterSlot} data-testid="graph-folder-filter-slot" className="pointer-events-auto empty:hidden" />
 				</div>
 			)}
@@ -318,9 +318,9 @@ export function Home({
 			{/* Floating host chrome stays outside page-content coverage, after
 			    the region at the same owned-surface rank. The drag mask remains
 			    first so later controls retain their Electron no-drag carve-outs. */}
-			<header style={chromeStyle} className={TOP_ROW}>
+			<header style={chromeStyle} className={`${TOP_ROW} z-30`}>
 				<div className="pointer-events-auto contents">
-					<SidebarToggle />
+					<SidebarToggle floating />
 				</div>
 				<RightPanelRevealButton target={surfaceTarget} floating />
 			</header>
