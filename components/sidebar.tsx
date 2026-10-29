@@ -223,14 +223,23 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	);
 }
 
-const sidebarToggleFootprint = (open: boolean) => cn("sidebar-motion h-9 shrink-0 duration-200",
-	open ? "w-0 -mr-3" : "w-9 mr-0 lh-closed-toggle");
+const sidebarToggleFootprint = (open: boolean, floating = false) => cn("sidebar-motion h-9 shrink-0 duration-200",
+	open ? "w-0 -mr-3" : floating ? "w-auto mr-0" : "w-9 mr-0 lh-closed-toggle");
 
 /** Reserve the toggle's animated width and native traffic-light gutter
  * in a separate paint layer without adding a second control or drag mask. */
-export function SidebarToggleSpacer() {
+export function SidebarToggleSpacer({ floating = false }: { floating?: boolean } = {}) {
 	const { open } = useSidebar();
-	return <span aria-hidden="true" className={sidebarToggleFootprint(open)} />;
+	return (
+		<span aria-hidden="true" className={cn(sidebarToggleFootprint(open, floating), floating && "flex overflow-hidden")}>
+			{floating && (
+				<span className="invisible flex items-center gap-1.5 rounded-xl border px-2.5 h-9">
+					<PanelLeftOpenIcon className="size-4" />
+					<span className="text-xs font-medium pr-0.5">Sessions</span>
+				</span>
+			)}
+		</span>
+	);
 }
 
 /** Hamburger for page headers — only visible when the sidebar is closed.
@@ -245,24 +254,26 @@ export function SidebarToggleSpacer() {
  *  so resting layouts are pixel-identical to the old conditional render.
  *  The icon fades with the slot and is clipped by it as it collapses —
  *  no popping in either direction. */
-export function SidebarToggle() {
+export function SidebarToggle({ floating = false }: { floating?: boolean } = {}) {
 	const { open, toggle } = useSidebar();
 	return (
-		<span className={cn(sidebarToggleFootprint(open), "lh-no-drag relative flex overflow-hidden")}>
+		<span className={cn(sidebarToggleFootprint(open, floating), "lh-no-drag relative flex overflow-hidden")}>
 			<Hint label="Open sidebar" action="toggle-sidebar">
 			<Button
-				variant="ghost"
-				size="icon"
+				variant={floating ? "outline" : "ghost"}
+				size={floating ? "sm" : "icon"}
 				aria-label="Open sidebar"
 				aria-hidden={open}
 				tabIndex={open ? -1 : 0}
 				onClick={toggle}
-				className={cn("sidebar-motion duration-200", open ? "pointer-events-none opacity-0" : "opacity-100")}
+				className={cn(
+					"sidebar-motion duration-200 cursor-pointer",
+					open ? "pointer-events-none opacity-0" : "opacity-100",
+					floating && "rounded-xl border-border/80 bg-card/90 shadow-lg backdrop-blur-md text-foreground hover:bg-accent flex items-center gap-1.5 px-2.5 h-9",
+				)}
 			>
-				{/* Owner, round 6: size-4, SAME as the close glyph — the toggle
-				    must not grow when the sidebar is closed (it did: size-5 here).
-				    The small look is the standard, both directions. */}
 				<PanelLeftOpenIcon className="size-4" />
+				{floating && <span className="text-xs font-medium pr-0.5">Sessions</span>}
 			</Button>
 			</Hint>
 		</span>

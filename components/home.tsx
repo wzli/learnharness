@@ -437,7 +437,7 @@ export function Home({
 			    without raising the trigger above native graph overlays. */}
 			{rendering && onGraph && (
 				<div className={TOP_ROW}>
-					<SidebarToggleSpacer />
+					<SidebarToggleSpacer floating />
 					{/* The switcher paints in host chrome. Reserve the same width
 					    here so the graph's filter remains in its own body layer. */}
 					{homeRecords.length > 1 && <div aria-hidden="true" className={`${RECORD_SLOT} invisible`}>
@@ -452,9 +452,9 @@ export function Home({
 			{/* Floating host chrome stays outside page-content coverage, after
 			    the region at the same owned-surface rank. The drag mask remains
 			    first so later controls retain their Electron no-drag carve-outs. */}
-			<header style={chromeStyle} className={TOP_ROW}>
+			<header style={chromeStyle} className={`${TOP_ROW} z-30`}>
 				<div className="pointer-events-auto contents">
-					<SidebarToggle />
+					<SidebarToggle floating />
 				</div>
 				{homeRecords.length > 1 && (
 					<div className={`${RECORD_SLOT} pointer-events-auto`}>
